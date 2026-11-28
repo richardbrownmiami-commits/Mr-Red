@@ -55,13 +55,14 @@ private fun MrRedApp() {
     Column(Modifier.fillMaxSize()) {
         Text("Mr-Red", modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp), style = MaterialTheme.typography.headlineMedium)
         TabRow(selectedTabIndex = selectedTab) {
-            listOf("Device controls", "Database", "Activity").forEachIndexed { index, label ->
+            listOf("Chat", "Device controls", "Database", "Activity").forEachIndexed { index, label ->
                 Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(label) })
             }
         }
         when (selectedTab) {
-            0 -> DeviceControlsPage()
-            1 -> DatabaseExplorerPage()
+            0 -> ChatPage()
+            1 -> DeviceControlsPage()
+            2 -> DatabaseExplorerPage()
             else -> ActivityPage()
         }
     }
