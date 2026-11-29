@@ -103,10 +103,10 @@ Java_com_arick_androidlocalllmlab_NativeLlmBridge_generate(JNIEnv * env, jobject
     const std::string input(chars);
     env->ReleaseStringUTFChars(prompt, chars);
     const auto * vocab = llama_model_get_vocab(model);
-    int32_t needed = llama_tokenize(vocab, input.c_str(), (int32_t) input.size(), nullptr, 0, true, true);
+    int32_t needed = llama_tokenize(vocab, input.c_str(), (int32_t) input.size(), nullptr, 0, false, true);
     if (needed < 0) needed = -needed;
     std::vector<llama_token> prompt_tokens((size_t) needed + 1);
-    int32_t token_count = llama_tokenize(vocab, input.c_str(), (int32_t) input.size(), prompt_tokens.data(), (int32_t) prompt_tokens.size(), true, true);
+    int32_t token_count = llama_tokenize(vocab, input.c_str(), (int32_t) input.size(), prompt_tokens.data(), (int32_t) prompt_tokens.size(), false, true);
     if (token_count < 0) return env->NewStringUTF("Prompt tokenization failed");
     prompt_tokens.resize((size_t) token_count);
     const size_t base_position = cached_tokens.size();
