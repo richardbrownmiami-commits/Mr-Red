@@ -15,6 +15,7 @@ static llama_context * ctx = nullptr;
 static std::mutex guard;
 static std::vector<llama_token> cached_tokens;
 static uint32_t context_size = 0;
+static std::string last_error;
 
 static bool decode_tokens(const std::vector<llama_token> & tokens, size_t start, size_t base_position) {
     while (start < tokens.size()) {
@@ -40,16 +41,17 @@ static bool decode_tokens(const std::vector<llama_token> & tokens, size_t start,
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_arick_androidlocalllmlab_NativeLlmBridge_load(JNIEnv * env, jobject, jstring path, jint contextSize) {
     std::lock_guard<std::mutex> lock(guard);
-    if (ctx || model) { LOGE("Load rejected: model/context already initialized"); return JNI_FALSE; }
-    if (!path) { LOGE("Load rejected: null path"); return JNI_FALSE; }
+    if (ctx || model) { last_error = "A native model is already loaded. Restart Mr-Red before loading another model."; LOGE("Load rejected: model/context already initialized"); return JNI_FALSE; }
+    if (!path) { last_error = "The selected model path is empty."; LOGE("Load rejected: null path"); return JNI_FALSE; }
     const char * file = env->GetStringUTFChars(path, nullptr);
-    if (!file) { LOGE("Load rejected: failed to read Java path"); return JNI_FALSE; }
+    if (!file) { last_error = "Android could not read the selected model path."; LOGE("Load rejected: failed to read Java path"); return JNI_FALSE; }
+    last_error.clear();
     LOGI("Starting model load path=%s context=%d", file, contextSize);
     llama_backend_init();
     auto mp = llama_model_default_params();
     model = llama_model_load_from_file(file, mp);
     env->ReleaseStringUTFChars(path, file);
-    if (!model) { LOGE("llama_model_load_from_file failed"); llama_backend_free(); return JNI_FALSE; }
+    if (!model) { last_error = "llama_model_load_from_file failed. The GGUF may be corrupt or incompatible, or too large for the 32-bit ARM address space. Try a smaller Q4 model."; LOGE("llama_model_load_from_file failed"); llama_backend_free(); return JNI_FALSE; }
     LOGI("Model file loaded; creating context");
     auto cp = llama_context_default_params();
     cp.n_ctx = (uint32_t) std::max(256, contextSize);
@@ -58,11 +60,13 @@ Java_com_arick_androidlocalllmlab_NativeLlmBridge_load(JNIEnv * env, jobject, js
     cp.n_seq_max = 1;
     ctx = llama_init_from_model(model, cp);
     if (!ctx) {
+        last_error = "Model weights loaded, but context allocation failed. Reduce the context size or use a smaller quantized model; 32-bit RAM/address-space may be exhausted.";
         LOGE("llama_init_from_model failed (likely RAM/address-space or context allocation)");
         llama_model_free(model); model = nullptr; llama_backend_free();
         return JNI_FALSE;
     }
     context_size = llama_n_ctx(ctx);
+    last_error.clear();
     cached_tokens.clear();
     LOGI("Load success context=%u", context_size);
     return JNI_TRUE;
@@ -136,6 +140,12 @@ Java_com_arick_androidlocalllmlab_NativeLlmBridge_generate(JNIEnv * env, jobject
     }
     llama_sampler_free(sampler);
     return env->NewStringUTF(output.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_arick_androidlocalllmlab_NativeLlmBridge_lastError(JNIEnv * env, jobject) {
+    std::lock_guard<std::mutex> lock(guard);
+    return env->NewStringUTF(last_error.c_str());
 }
 
 extern "C" JNIEXPORT void JNICALL
