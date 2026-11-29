@@ -51,6 +51,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MrRedApp() {
+    val context = LocalContext.current
+    // Keep JNI-owned model state and the agent alive when Compose switches tabs.
+    val runtime = remember { LocalLlmRuntime() }
+    val agent = remember(runtime) { ToolCallingAgent(context.applicationContext, runtime) }
     var selectedTab by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Text("Mr-Red", modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp), style = MaterialTheme.typography.headlineMedium)
@@ -60,7 +64,7 @@ private fun MrRedApp() {
             }
         }
         when (selectedTab) {
-            0 -> ChatPage()
+            0 -> ChatPage(runtime, agent)
             1 -> DeviceControlsPage()
             2 -> DatabaseExplorerPage()
             else -> ActivityPage()
