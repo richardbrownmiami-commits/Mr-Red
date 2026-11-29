@@ -160,20 +160,6 @@ object AlarmScheduler {
                     )
                 }
 
-                // Also enqueue WorkManager backup
-                val wm = WorkManager.getInstance(context)
-                val data = Data.Builder()
-                    .putString(MrRedReminderWorker.KEY_TITLE, "⏰ Mr-Red Reminder")
-                    .putString(MrRedReminderWorker.KEY_MESSAGE, message)
-                    .build()
-                val request = OneTimeWorkRequestBuilder<MrRedReminderWorker>()
-                    .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
-                    .setInputData(data)
-                    .addTag("mr_red_reminder")
-                    .addTag(cleanTag)
-                    .build()
-                wm.enqueueUniqueWork(cleanTag, ExistingWorkPolicy.REPLACE, request)
-
                 val delayDisplay = if (delayMinutes >= 60 && delayMinutes % 60 == 0L) {
                     "${delayMinutes / 60} hour(s)"
                 } else {
