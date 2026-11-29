@@ -1,7 +1,12 @@
 package com.arick.androidlocalllmlab
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +27,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +58,22 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MrRedApp() {
     val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        ActivityLogger.record(
+            context, if (granted) "PERMISSION" else "WARNING",
+            "post_notifications_result",
+            if (granted) "Notification permission granted" else "Notification permission denied; alarm/reminder notifications may be hidden"
+        )
+    }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     // Keep JNI-owned model state and the agent alive when Compose switches tabs.
     val runtime = remember { LocalLlmRuntime() }
     val agent = remember(runtime) { ToolCallingAgent(context.applicationContext, runtime) }
