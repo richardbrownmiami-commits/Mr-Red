@@ -4,6 +4,9 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -15,10 +18,25 @@ import java.util.concurrent.TimeUnit
 
 object AlarmScheduler {
 
+    private fun exactAlarmAccessError(context: Context): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            ?: return "AlarmManager service is unavailable."
+        if (manager.canScheduleExactAlarms()) return null
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+        return "Android requires Mr-Red's Alarms & reminders access. The permission screen was opened; enable it, return to Mr-Red, and retry."
+    }
+
     fun setInAppAlarm(context: Context, hour: Int, minute: Int, message: String = "Mr-Red Alarm"): ToolResult {
         if (hour !in 0..23 || minute !in 0..59) {
             return ToolResult.Failure("Invalid time: hour must be 0-23, minute 0-59.")
         }
+        exactAlarmAccessError(context)?.let { return ToolResult.Failure(it) }
         return runCatching {
             val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
                 ?: return ToolResult.Failure("AlarmManager service not available.")
@@ -134,6 +152,8 @@ object AlarmScheduler {
                 val delayMinutes = intervalMinutes.coerceAtLeast(1)
                 val triggerMillis = System.currentTimeMillis() + (delayMinutes * 60 * 1000)
 
+                // Exact alarms require special app access on Android 12+.
+                exactAlarmAccessError(context)?.let { return ToolResult.Failure(it) }
                 // Schedule via exact AlarmClock so it triggers precisely and speaks out loud even in Doze mode
                 val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
                 if (am != null) {
