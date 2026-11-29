@@ -5,10 +5,12 @@ import kotlinx.coroutines.withContext
 
 class LocalLlmRuntime {
     @Volatile private var loaded = false
+    @Volatile private var modelPath: String? = null
 
     suspend fun load(path: String, contextSize: Int = 2048) = withContext(Dispatchers.IO) {
         check(!loaded) { "A model is already loaded" }
         loaded = NativeLlmBridge.load(path, contextSize)
+        if (loaded) modelPath = path
         loaded
     }
 
@@ -27,11 +29,11 @@ class LocalLlmRuntime {
     }
 
     suspend fun unload() = withContext(Dispatchers.IO) {
-        if (loaded) {
-            NativeLlmBridge.unload()
-            loaded = false
-        }
+        if (loaded) NativeLlmBridge.unload()
+        loaded = false
+        modelPath = null
     }
 
     val isLoaded: Boolean get() = loaded
+    val loadedModelName: String? get() = modelPath?.substringAfterLast('/')
 }
