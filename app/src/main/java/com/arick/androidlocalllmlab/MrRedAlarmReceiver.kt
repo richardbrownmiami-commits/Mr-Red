@@ -61,7 +61,7 @@ class MrRedAlarmReceiver : BroadcastReceiver() {
                 ActivityLogger.record(context, "REMINDER", "triggered", "message=$message")
                 playReminder(context, message)
             }
-            ACTION_ALARM_TRIGGER, Intent.ACTION_BOOT_COMPLETED -> {
+            ACTION_ALARM_TRIGGER -> {
                 ActivityLogger.record(context, "ALARM", "triggered", "message=$message source=$action")
                 playAlarm(context, message)
             }
