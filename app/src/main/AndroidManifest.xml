@@ -12,7 +12,6 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <queries>
@@ -64,7 +63,6 @@
                 <action android:name="com.arick.androidlocalllmlab.ACTION_ALARM_TRIGGER" />
                 <action android:name="com.arick.androidlocalllmlab.ACTION_REMINDER_TRIGGER" />
                 <action android:name="com.arick.androidlocalllmlab.ACTION_DISMISS_ALARM" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
     </application>
