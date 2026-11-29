@@ -20,16 +20,14 @@ import kotlinx.coroutines.withContext
 private data class ChatLine(val text: String, val user: Boolean)
 
 @Composable
-fun ChatPage() {
+fun ChatPage(runtime: LocalLlmRuntime, agent: ToolCallingAgent) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val runtime = remember { LocalLlmRuntime() }
-    val agent = remember { ToolCallingAgent(context.applicationContext, runtime) }
     val lines = remember { mutableStateListOf(ChatLine("Import a GGUF model to begin chatting. Model inference runs locally on this device.", false)) }
     val listState = rememberLazyListState()
-    var model by remember { mutableStateOf<String?>(null) }
+    var model by remember { mutableStateOf(runtime.loadedModelName) }
     var draft by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("No model loaded") }
+    var status by remember { mutableStateOf(if (runtime.isLoaded) "Model ready" else "No model loaded") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -37,10 +35,10 @@ fun ChatPage() {
             busy = true; error = null; status = "Importing model…"
             try {
                 val file = withContext(Dispatchers.IO) { ModelFileImporter.import(context, uri) }
-                check(runtime.load(file.absolutePath)) { "Native model load failed." }
+                check(runtime.load(file.absolutePath)) { "Native model load failed. Check Android logcat for MrRedNative diagnostics; use a small ARMv7-compatible GGUF quantization." }
                 model = file.name; status = "Model ready"
                 lines.add(ChatLine("Model loaded. I'm ready.", false))
-            } catch (t: Throwable) { status = "Model load failed"; error = t.message ?: t.javaClass.simpleName }
+            } catch (t: Throwable) { status = "Model load failed"; error = "${t.javaClass.simpleName}: ${t.message ?: "No additional error details"}" }
             finally { busy = false }
         }
     }
@@ -54,7 +52,7 @@ fun ChatPage() {
                         Text(model ?: "No model selected", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(status, style = MaterialTheme.typography.bodySmall)
                     }
-                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy) { Text("Import GGUF") }
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy && !runtime.isLoaded) { Text("Import GGUF") }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
