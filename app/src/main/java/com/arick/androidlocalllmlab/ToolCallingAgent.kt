@@ -1,6 +1,8 @@
 package com.arick.androidlocalllmlab
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -58,7 +60,7 @@ Ask a brief clarification when required arguments are missing. Do not call tools
         }
 
         history += "assistant" to first
-        val result = executor.execute(call)
+        val result = withContext(Dispatchers.IO) { executor.execute(call) }
         val toolText = when (result) {
             is ToolResult.Success -> buildString {
                 append(result.content)
