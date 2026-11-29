@@ -6,11 +6,13 @@ import kotlinx.coroutines.withContext
 class LocalLlmRuntime {
     @Volatile private var loaded = false
     @Volatile private var modelPath: String? = null
+    @Volatile private var loadError: String? = null
 
     suspend fun load(path: String, contextSize: Int = 2048) = withContext(Dispatchers.IO) {
         check(!loaded) { "A model is already loaded" }
+        loadError = null
         loaded = NativeLlmBridge.load(path, contextSize)
-        if (loaded) modelPath = path
+        if (loaded) modelPath = path else loadError = NativeLlmBridge.lastError().ifBlank { "Native model loading failed without a diagnostic." }
         loaded
     }
 
@@ -36,4 +38,5 @@ class LocalLlmRuntime {
 
     val isLoaded: Boolean get() = loaded
     val loadedModelName: String? get() = modelPath?.substringAfterLast('/')
+    val lastLoadError: String? get() = loadError
 }
