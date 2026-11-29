@@ -35,7 +35,7 @@ fun ChatPage(runtime: LocalLlmRuntime, agent: ToolCallingAgent) {
             busy = true; error = null; status = "Importing model…"
             try {
                 val file = withContext(Dispatchers.IO) { ModelFileImporter.import(context, uri) }
-                check(runtime.load(file.absolutePath)) { "Native model load failed. Check Android logcat for MrRedNative diagnostics; use a small ARMv7-compatible GGUF quantization." }
+                check(runtime.load(file.absolutePath)) { runtime.lastLoadError ?: "Native model loading failed. Try a smaller ARMv7-compatible GGUF quantization." }
                 model = file.name; status = "Model ready"
                 lines.add(ChatLine("Model loaded. I'm ready.", false))
             } catch (t: Throwable) { status = "Model load failed"; error = "${t.javaClass.simpleName}: ${t.message ?: "No additional error details"}" }
